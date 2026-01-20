@@ -1,0 +1,358 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import { Search, MapPin, Stethoscope, Building2, Upload, X, Filter, User, ChevronDown } from 'lucide-react';
+
+// 完整 44 筆預設資料
+// 注意：第 17 筆以後因為缺乏公開圖床連結，目前 image 欄位為空字串 ""
+// 您可以直接在此處貼上圖片網址 (例如: "https://example.com/photo.jpg")
+const DEFAULT_DATA = [
+  // --- 1-16: 原始資料 (有照片) ---
+  { city: "台北市", level: "醫學中心", name: "國立臺灣大學醫學院附設醫院", director: "余忠仁", specialty: "胸腔內科", district: "中正區", image: "https://i.ibb.co/mVFTNYz9/image.png" },
+  { city: "台北市", level: "醫學中心", name: "臺北榮民總醫院", director: "陳威明", specialty: "骨科", district: "北投區", image: "https://i.ibb.co/Wv82TMfr/image.jpg" },
+  { city: "台北市", level: "醫學中心", name: "三軍總醫院", director: "蔡宜廷", specialty: "心臟外科", district: "內湖區", image: "https://i.ibb.co/zhC6rdWw/image.jpg" },
+  { city: "基隆市", level: "區域醫院", name: "三軍總醫院基隆分院", director: "陳元皓", specialty: "神經外科", district: "中正區", image: "https://i.ibb.co/fzV0mGsm/image.jpg" },
+  { city: "台北市", level: "區域醫院", name: "三軍總醫院松山分院", director: "許育瑞", specialty: "腎臟科", district: "松山區", image: "https://i.ibb.co/V0LW69Vw/image.jpg" },
+  { city: "台北市", level: "醫學中心", name: "馬偕紀念醫院", director: "張文瀚", specialty: "急診科", district: "中山區", image: "https://i.ibb.co/4RB6jrPw/image.jpg" },
+  { city: "新北市", level: "區域醫院", name: "淡水馬偕紀念醫院", director: "洪大川", specialty: "心臟科", district: "淡水區", image: "https://i.ibb.co/1fYm2wdv/image.jpg" },
+  { city: "台北市", level: "區域醫院", name: "臺北長庚紀念醫院", director: "黃集仁", specialty: "急診科", district: "松山區", image: "https://i.ibb.co/r2ZdBm1c/image.jpg" },
+  { city: "台北市", level: "區域醫院", name: "臺北醫學大學臺北癌症醫院", director: "張俊彥", specialty: "血腫科", district: "信義區", image: "https://i.ibb.co/whSZypZ0/image.jpg" },
+  { city: "台北市", level: "區域醫院", name: "康寧醫院", director: "尹長生", specialty: "婦產科", district: "內湖區", image: "https://i.ibb.co/TBDwp0nK/image.jpg" },
+  { city: "台北市", level: "區域醫院", name: "西園醫院", director: "林澤安", specialty: "內科", district: "萬華區", image: "https://i.ibb.co/HWq3hmV/image.jpg" },
+  { city: "台北市", level: "區域醫院", name: "台安醫院", director: "陳欣宏", specialty: "泌尿科", district: "松山區", image: "https://i.ibb.co/1YBVxp5v/image.jpg" },
+  { city: "新北市", level: "醫學中心", name: "亞東紀念醫院", director: "邱冠明", specialty: "心臟外科", district: "板橋區", image: "https://i.ibb.co/b5QrdWFv/image.jpg" },
+  { city: "新北市", level: "醫學中心", name: "臺北慈濟醫院", director: "趙有誠", specialty: "腸胃科", district: "新店區", image: "https://i.ibb.co/3mr2tmHS/image.jpg" },
+  { city: "新北市", level: "醫學中心", name: "衛生福利部雙和醫院", director: "李明哲", specialty: "心臟外科", district: "中和區", image: "https://i.ibb.co/MkXYsxtD/image.jpg" },
+  { city: "新北市", level: "醫學中心", name: "輔仁大學附設醫院", director: "黃瑞仁", specialty: "心臟內科", district: "泰山區", image: "https://i.ibb.co/MDypzk2/image.jpg" },
+  
+  // --- 17-44: 擴充資料 (目前無照片，請填入 image 欄位) ---
+  { city: "台北市", level: "醫學中心", name: "新光吳火獅紀念醫院", director: "侯勝茂", specialty: "骨科", district: "士林區", image: "" },
+  { city: "台北市", level: "醫學中心", name: "國泰綜合醫院", director: "簡志誠", specialty: "急診醫學科", district: "大安區", image: "" },
+  { city: "台北市", level: "醫學中心", name: "臺北市立萬芳醫院", director: "劉燦宏", specialty: "復健科", district: "文山區", image: "" },
+  { city: "台北市", level: "區域醫院", name: "振興醫院", director: "魏崢", specialty: "心臟外科", district: "北投區", image: "" },
+  { city: "台北市", level: "區域醫院", name: "臺北醫學大學附設醫院", director: "施俊明", specialty: "心臟內科", district: "信義區", image: "" },
+  { city: "台北市", level: "區域醫院", name: "和信治癌中心醫院", director: "黃達夫", specialty: "腫瘤內科", district: "北投區", image: "" },
+  { city: "台北市", level: "區域醫院", name: "臺北市立聯合醫院(總院)", director: "王智弘", specialty: "耳鼻喉科", district: "大同區", image: "" },
+  { city: "台北市", level: "區域醫院", name: "臺北市立聯合醫院仁愛院區", director: "陳修聖", specialty: "消化內科", district: "大安區", image: "" },
+  { city: "台北市", level: "區域醫院", name: "臺北市立聯合醫院中興院區", director: "蔡景耀", specialty: "眼科", district: "大同區", image: "" },
+  { city: "台北市", level: "區域醫院", name: "臺北市立聯合醫院和平婦幼", director: "許家禎", specialty: "腎臟內科", district: "中正區", image: "" },
+  { city: "台北市", level: "區域醫院", name: "臺北市立聯合醫院陽明院區", director: "邱逸淳", specialty: "胸腔內科", district: "士林區", image: "" },
+  { city: "台北市", level: "區域醫院", name: "臺北市立聯合醫院忠孝院區", director: "何清幼", specialty: "家庭醫學科", district: "南港區", image: "" },
+  { city: "台北市", level: "區域醫院", name: "臺北市立聯合醫院松德院區", director: "黃名琪", specialty: "精神科", district: "信義區", image: "" },
+  { city: "台北市", level: "區域醫院", name: "臺北市立聯合醫院林森昆明", director: "洪裕強", specialty: "中醫科", district: "中山區", image: "" },
+  { city: "新北市", level: "區域醫院", name: "衛生福利部臺北醫院", director: "鄭舜平", specialty: "復健科", district: "新莊區", image: "" },
+  { city: "新北市", level: "區域醫院", name: "行天宮醫療志業恩主公醫院", director: "楊純豪", specialty: "大腸直腸外科", district: "三峽區", image: "" },
+  { city: "新北市", level: "區域醫院", name: "天主教耕莘醫院", director: "鄒繼群", specialty: "耳鼻喉科", district: "新店區", image: "" },
+  { city: "新北市", level: "區域醫院", name: "永和耕莘醫院", director: "趙子傑", specialty: "乳房外科", district: "永和區", image: "" },
+  { city: "新北市", level: "區域醫院", name: "新北市立聯合醫院", director: "王祖琪", specialty: "急重症醫學", district: "三重區", image: "" },
+  { city: "新北市", level: "區域醫院", name: "汐止國泰綜合醫院", director: "顏正華", specialty: "急診醫學科", district: "汐止區", image: "" },
+  { city: "基隆市", level: "區域醫院", name: "基隆長庚紀念醫院", director: "賴旗俊", specialty: "整形外科", district: "安樂區", image: "" },
+  { city: "基隆市", level: "區域醫院", name: "衛生福利部基隆醫院", director: "林三齊", specialty: "泌尿科", district: "信義區", image: "" },
+  { city: "宜蘭縣", level: "區域醫院", name: "國立陽明交通大學附設醫院", director: "黃志賢", specialty: "泌尿科", district: "宜蘭市", image: "" },
+  { city: "宜蘭縣", level: "區域醫院", name: "羅東博愛醫院", director: "王文斌", specialty: "神經外科", district: "羅東鎮", image: "" },
+  { city: "宜蘭縣", level: "區域醫院", name: "羅東聖母醫院", director: "馬漢光", specialty: "內科", district: "羅東鎮", image: "" },
+  { city: "台北市", level: "區域醫院", name: "博仁綜合醫院", director: "王伯仁", specialty: "心臟內科", district: "松山區", image: "" },
+  { city: "台北市", level: "區域醫院", name: "中心診所醫療財團法人中心綜合醫院", director: "雷永耀", specialty: "一般外科", district: "大安區", image: "" },
+  { city: "台北市", level: "區域醫院", name: "宏恩醫療財團法人宏恩綜合醫院", director: "王世忠", specialty: "一般內科", district: "大安區", image: "" },
+];
+
+// Helper: 增強版 CSV 解析器
+const parseCSV = (text) => {
+  const lines = text.split(/\r\n|\n/);
+  
+  // 1. 智慧尋找標頭行
+  let headerIndex = -1;
+  for (let i = 0; i < Math.min(lines.length, 5); i++) {
+    // 移除引號後檢查關鍵字
+    const cleanLine = lines[i].replace(/"/g, '');
+    if (cleanLine.includes("縣市") && cleanLine.includes("醫院名稱")) {
+      headerIndex = i;
+      break;
+    }
+  }
+
+  // 預設 header 位置
+  if (headerIndex === -1) {
+    if (lines[0].includes("Column1")) headerIndex = 1;
+    else headerIndex = 0;
+  }
+
+  const data = [];
+
+  for (let i = headerIndex + 1; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line) continue;
+
+    // 2. 更穩健的 CSV 分割邏輯 (處理 "Value","Value" 格式)
+    // 這裡我們假設簡單的逗號分隔，並移除前後引號
+    const currentLine = line.split(',').map(item => item.trim().replace(/^"|"$/g, ''));
+
+    if (currentLine.length > 2) { 
+      const obj = {
+        city: currentLine[0] || "",
+        level: currentLine[1] || "",
+        name: currentLine[2] || "",
+        director: currentLine[3] || "",
+        specialty: currentLine[4] || "",
+        district: currentLine[5] || "",
+        image: currentLine[6] || ""  // 確保讀取第 7 欄
+      };
+      
+      // 過濾無效行
+      if(obj.name && obj.name !== "醫院名稱") {
+        data.push(obj);
+      }
+    }
+  }
+  return data;
+};
+
+const HospitalCard = ({ hospital }) => {
+  const [imgError, setImgError] = useState(false);
+
+  // Fallback: 使用 ui-avatars 生成頭像
+  const fallbackAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(hospital.director || 'Dr')}&background=random&color=fff&size=512&font-size=0.35&length=2&bold=true`;
+  const displayImage = (!imgError && hospital.image) ? hospital.image : fallbackAvatar;
+
+  return (
+    <div className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden flex flex-col hover:shadow-md transition-all duration-200 active:scale-[0.99]">
+      <div className="relative h-44 w-full bg-slate-100 overflow-hidden group">
+        <img 
+            src={displayImage} 
+            alt={hospital.director} 
+            className={`w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 ${(!hospital.image || imgError) ? 'object-center p-0' : 'object-top'}`}
+            onError={() => setImgError(true)}
+        />
+        
+        <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-slate-900/90 via-slate-900/60 to-transparent p-3 pt-12">
+          <div className="flex justify-between items-end">
+            <div>
+               <p className="text-white font-bold text-lg leading-tight drop-shadow-sm">{hospital.director} <span className="text-xs font-normal opacity-90">院長</span></p>
+               <p className="text-white/90 text-xs mt-0.5 flex items-center gap-1 font-medium">
+                <Stethoscope size={12} className="text-indigo-300" />
+                {hospital.specialty}
+              </p>
+            </div>
+          </div>
+        </div>
+        
+        <div className="absolute top-2 right-2 z-10">
+           <span className={`px-2 py-1 rounded-md text-[10px] font-bold border shadow-sm backdrop-blur-md ${
+            hospital.level === '醫學中心' ? 'bg-amber-100/90 text-amber-800 border-amber-200' : 
+            hospital.level === '區域醫院' ? 'bg-emerald-100/90 text-emerald-800 border-emerald-200' : 
+            'bg-gray-100/90 text-gray-700 border-gray-200'
+          }`}>
+            {hospital.level}
+          </span>
+        </div>
+      </div>
+      
+      <div className="p-3 flex-1 flex flex-col justify-between bg-white">
+        <div>
+          <h3 className="font-bold text-slate-800 text-[17px] mb-1.5 leading-snug line-clamp-2 min-h-[2.75rem]" title={hospital.name}>
+            {hospital.name}
+          </h3>
+          
+          <div className="flex items-center gap-1.5 text-slate-500 text-xs mt-1">
+            <MapPin size={14} className="shrink-0 text-indigo-500" />
+            <span>{hospital.city} {hospital.district}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default function App() {
+  const [hospitals, setHospitals] = useState(DEFAULT_DATA);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedCity, setSelectedCity] = useState("All");
+  const [selectedLevel, setSelectedLevel] = useState("All");
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [uploadStatus, setUploadStatus] = useState("idle");
+
+  // Filter options
+  const cities = useMemo(() => ["All", ...new Set(hospitals.map(h => h.city).filter(Boolean))], [hospitals]);
+  const levels = useMemo(() => ["All", ...new Set(hospitals.map(h => h.level).filter(Boolean))], [hospitals]);
+
+  // Handle File Upload
+  const handleFileUpload = (event) => {
+    const file = event.target.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const text = e.target.result;
+          const parsedData = parseCSV(text);
+          if (parsedData.length > 0) {
+              setHospitals(parsedData);
+              setSelectedCity("All");
+              setSelectedLevel("All");
+              setUploadStatus("success");
+              setTimeout(() => setUploadStatus("idle"), 3000);
+          } else {
+              setUploadStatus("error");
+              alert("無法讀取資料，請確認 CSV 格式是否正確 (需含: 縣市,等級,醫院名稱,現任院長,科別,所在行政區,相片)。");
+          }
+        } catch (err) {
+          console.error(err);
+          setUploadStatus("error");
+        }
+      };
+      reader.readAsText(file);
+    }
+  };
+
+  // Filter Logic
+  const filteredHospitals = useMemo(() => {
+    return hospitals.filter(hospital => {
+      const matchSearch = 
+        hospital.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        hospital.director?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        hospital.specialty?.toLowerCase().includes(searchTerm.toLowerCase());
+      
+      const matchCity = selectedCity === "All" || hospital.city === selectedCity;
+      const matchLevel = selectedLevel === "All" || hospital.level === selectedLevel;
+
+      return matchSearch && matchCity && matchLevel;
+    });
+  }, [hospitals, searchTerm, selectedCity, selectedLevel]);
+
+  return (
+    <div className="min-h-screen bg-slate-50 font-sans text-slate-900 pb-safe-area-bottom">
+      
+      {/* Sticky Header with improved Mobile Layout */}
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm transition-all duration-300">
+        <div className="max-w-6xl mx-auto px-4 pt-3 pb-2">
+          
+          {/* Top Row: Title & Upload */}
+          <div className="flex justify-between items-center mb-3">
+            <div className="flex items-center gap-2.5">
+              <div className="bg-gradient-to-br from-indigo-600 to-indigo-700 p-2 rounded-lg text-white shadow-md shadow-indigo-200">
+                <Building2 size={18} />
+              </div>
+              <div>
+                <h1 className="text-lg font-extrabold text-slate-800 leading-none tracking-tight">北區院長名錄</h1>
+                <p className="text-[10px] text-slate-500 mt-0.5 font-medium">醫療機構管理系統</p>
+              </div>
+            </div>
+            
+            <label className={`
+                flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border cursor-pointer transition-all active:scale-95
+                ${uploadStatus === 'success' ? 'bg-green-50 text-green-700 border-green-200' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}
+            `}>
+              <Upload size={14} />
+              <span>{uploadStatus === 'success' ? '更新成功' : '更新 CSV'}</span>
+              <input type="file" accept=".csv" onChange={handleFileUpload} className="hidden" />
+            </label>
+          </div>
+
+          {/* Search Bar (Full Width on Mobile) */}
+          <div className="relative group mb-3">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <Search className="h-4 w-4 text-slate-400" />
+            </div>
+            <input
+              type="text"
+              className="block w-full pl-9 pr-4 py-2.5 border border-slate-200 rounded-xl leading-5 bg-slate-50 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 focus:bg-white text-sm shadow-inner transition-all appearance-none"
+              placeholder="搜尋醫院、院長..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+
+          {/* Filter Chips Row (Horizontal Scroll) */}
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar scroll-smooth -mx-4 px-4 pb-1">
+            <button 
+              onClick={() => setIsFilterOpen(!isFilterOpen)}
+              className={`shrink-0 flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold border transition-colors ${
+                isFilterOpen || selectedCity !== 'All' || selectedLevel !== 'All'
+                ? 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-200' 
+                : 'bg-white text-slate-600 border-slate-200'
+              }`}
+            >
+              <Filter size={12} />
+              {isFilterOpen ? '關閉' : '篩選'}
+            </button>
+            
+            <div className="w-px h-4 bg-slate-200 mx-0.5 shrink-0"></div>
+
+            {/* City Dropdown Trigger Style */}
+            <div className="relative shrink-0">
+                <select 
+                    value={selectedCity}
+                    onChange={(e) => setSelectedCity(e.target.value)}
+                    className={`appearance-none pl-3 pr-7 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                        selectedCity !== 'All' ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-white text-slate-600 border-slate-200'
+                    }`}
+                >
+                    {cities.map(c => <option key={c} value={c}>{c === 'All' ? '所有縣市' : c}</option>)}
+                </select>
+                <ChevronDown size={12} className={`absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none ${selectedCity !== 'All' ? 'text-indigo-500' : 'text-slate-400'}`} />
+            </div>
+
+            {/* Level Dropdown Trigger Style */}
+            <div className="relative shrink-0">
+                <select 
+                    value={selectedLevel}
+                    onChange={(e) => setSelectedLevel(e.target.value)}
+                    className={`appearance-none pl-3 pr-7 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                        selectedLevel !== 'All' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-white text-slate-600 border-slate-200'
+                    }`}
+                >
+                    {levels.map(l => <option key={l} value={l}>{l === 'All' ? '所有等級' : l}</option>)}
+                </select>
+                <ChevronDown size={12} className={`absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none ${selectedLevel !== 'All' ? 'text-amber-500' : 'text-slate-400'}`} />
+            </div>
+
+             <span className="text-[10px] font-medium text-slate-400 whitespace-nowrap ml-auto pl-1">
+              {filteredHospitals.length} 筆
+            </span>
+          </div>
+        </div>
+
+        {/* Expanded Advanced Filter (Optional) */}
+        {isFilterOpen && (
+          <div className="border-t border-slate-100 bg-slate-50/80 p-4 animate-in slide-in-from-top-2 duration-200">
+             <div className="flex justify-between items-center mb-2">
+                <h3 className="text-xs font-bold text-slate-400 uppercase">重置與設定</h3>
+                <button 
+                  onClick={() => {setSelectedCity('All'); setSelectedLevel('All'); setSearchTerm('');}}
+                  className="text-xs text-indigo-600 font-medium active:opacity-70"
+                >
+                  清除全部
+                </button>
+             </div>
+             <p className="text-xs text-slate-500">更多進階篩選功能開發中...</p>
+          </div>
+        )}
+      </header>
+
+      {/* Main Content Grid */}
+      <main className="max-w-6xl mx-auto px-4 py-4">
+        {filteredHospitals.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-20 text-center">
+            <div className="bg-slate-100 p-5 rounded-full mb-4">
+              <Search size={32} className="text-slate-300" />
+            </div>
+            <h3 className="text-base font-bold text-slate-700 mb-1">無符合資料</h3>
+            <p className="text-xs text-slate-500 mb-5">請嘗試其他關鍵字或清除篩選</p>
+            <button 
+              onClick={() => {setSearchTerm(''); setSelectedCity('All'); setSelectedLevel('All');}}
+              className="px-5 py-2 bg-indigo-600 text-white text-sm rounded-lg font-medium shadow-md shadow-indigo-200 active:scale-95 transition-transform"
+            >
+              重置搜尋
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-6 pb-10">
+            {filteredHospitals.map((hospital, index) => (
+              <HospitalCard key={`${hospital.name}-${index}`} hospital={hospital} />
+            ))}
+          </div>
+        )}
+      </main>
+
+      {/* Mobile Bottom Padding for safe area */}
+      <div className="h-4"></div>
+    </div>
+  );
+}
